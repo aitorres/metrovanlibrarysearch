@@ -8,7 +8,7 @@ available / total, a short description, and a direct catalog link.
 
 ## Build
 
-The project is written in Go, and requires Go 1.20 or later to build:
+The project is written in Go, and requires Go 1.26.5 or later to build:
 
 ```sh
 go build -o metrovanlibsearch .
