@@ -9,6 +9,6 @@ FROM gcr.io/distroless/static-debian13:nonroot
 WORKDIR /app
 COPY --from=build /out/metrovanlibsearch /app/metrovanlibsearch
 EXPOSE 8080
-USER nonroot:nonroot
+USER 65532:65532
 ENTRYPOINT ["/app/metrovanlibsearch"]
 CMD ["serve", "--addr", ":8080"]
