@@ -13,7 +13,7 @@ import (
 //go:embed index.html
 var indexHTML []byte
 
-const maxServeLimit = 25
+const maxServeLimit = 30
 
 func runServer(addr string) error {
 	mux := http.NewServeMux()
@@ -66,16 +66,32 @@ func searchAPIHandler(w http.ResponseWriter, r *http.Request) {
 		limit = maxServeLimit
 	}
 	format := strings.TrimSpace(r.URL.Query().Get("format"))
+	availableOnly := r.URL.Query().Get("available") == "1"
 
 	ctx, cancel := context.WithTimeout(r.Context(), overallTimeout)
 	defer cancel()
 
 	reports := searchAll(ctx, q, limit, format)
+	if availableOnly {
+		filterAvailable(reports)
+	}
 
 	w.Header().Set("Content-Type", "application/json")
 	if err := renderJSON(w, reports); err != nil {
 		log.Printf("renderJSON error: %v", err)
 		fmt.Fprintln(w)
+	}
+}
+
+func filterAvailable(reports []LibraryReport) {
+	for i := range reports {
+		results := reports[i].Results[:0]
+		for _, result := range reports[i].Results {
+			if result.CopiesAvailable > 0 {
+				results = append(results, result)
+			}
+		}
+		reports[i].Results = results
 	}
 }
 

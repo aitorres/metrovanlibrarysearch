@@ -5,6 +5,8 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"net/http"
+	"net/http/httptest"
 	"strings"
 	"testing"
 )
@@ -82,5 +84,33 @@ func TestSearchAllOrderingAndErrors(t *testing.T) {
 	}
 	if reports[2].Library != "Lib3" || len(reports[2].Results) != 0 || reports[2].Error != "" {
 		t.Errorf("Lib3 wrong: %+v", reports[2])
+	}
+}
+
+func TestSearchAPIAvailableOnly(t *testing.T) {
+	saved := Libraries
+	defer func() { Libraries = saved }()
+
+	Libraries = []Library{{Name: "Lib", Adapter: &stubAdapter{results: []Result{
+		{Title: "Available", URL: "u1", CopiesTotal: 2, CopiesAvailable: 1},
+		{Title: "Unavailable", URL: "u2", CopiesTotal: 2, CopiesAvailable: 0},
+	}}}}
+
+	req := httptest.NewRequest(http.MethodGet, "/api/search?q=house&available=1", nil)
+	w := httptest.NewRecorder()
+	searchAPIHandler(w, req)
+
+	if w.Code != http.StatusOK {
+		t.Fatalf("status = %d, body = %s", w.Code, w.Body.String())
+	}
+	var reports []LibraryReport
+	if err := json.Unmarshal(w.Body.Bytes(), &reports); err != nil {
+		t.Fatalf("invalid JSON: %v\n%s", err, w.Body.String())
+	}
+	if len(reports) != 1 || len(reports[0].Results) != 1 {
+		t.Fatalf("reports = %+v", reports)
+	}
+	if reports[0].Results[0].Title != "Available" {
+		t.Errorf("kept result = %+v", reports[0].Results[0])
 	}
 }

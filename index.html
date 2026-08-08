@@ -51,6 +51,8 @@
   }
   form {
     display: flex;
+    flex-wrap: wrap;
+    align-items: center;
     gap: 0.5rem;
     margin-bottom: 1.5rem;
   }
@@ -66,6 +68,14 @@
   }
   input[type="text"]:focus {
     border-color: var(--accent);
+  }
+  label.filter {
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+    color: var(--muted);
+    font-size: 0.95rem;
+    white-space: nowrap;
   }
   button {
     padding: 0.6rem 1.1rem;
@@ -147,6 +157,7 @@
   <h1>Metro Vancouver Library Search</h1>
   <form id="search-form">
     <input type="text" id="q" name="q" placeholder="Search Metro Vancouver libraries..." autofocus autocomplete="off">
+    <label class="filter"><input type="checkbox" id="available-only"> Available only</label>
     <button type="submit" id="submit-btn">Search</button>
   </form>
   <div id="status"></div>
@@ -156,6 +167,7 @@
 (function () {
   const form = document.getElementById('search-form');
   const input = document.getElementById('q');
+  const availableOnly = document.getElementById('available-only');
   const btn = document.getElementById('submit-btn');
   const statusEl = document.getElementById('status');
   const resultsEl = document.getElementById('results');
@@ -226,12 +238,14 @@
     }
   }
 
-  async function doSearch(q) {
+  async function doSearch(q, available) {
     statusEl.classList.remove('error');
     statusEl.textContent = 'Searching…';
     btn.disabled = true;
     try {
-      const resp = await fetch('/api/search?q=' + encodeURIComponent(q));
+      const params = new URLSearchParams({ q: q });
+      if (available) params.set('available', '1');
+      const resp = await fetch('/api/search?' + params.toString());
       if (!resp.ok) {
         const body = await resp.text();
         throw new Error(body.trim() || ('HTTP ' + resp.status));
@@ -255,7 +269,7 @@
       input.focus();
       return;
     }
-    doSearch(q);
+    doSearch(q, availableOnly.checked);
   });
 })();
 </script>
